@@ -59,7 +59,6 @@ export class StatusBar {
   }
 
   private render(text: string): void {
-    this.clearTimer();
     this.statusBarEl.empty();
     this.statusBarEl.addClass("vault-presence-status");
     this.statusBarEl.setAttribute("aria-label", text);
