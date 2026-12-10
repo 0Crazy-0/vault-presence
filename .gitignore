@@ -15,3 +15,7 @@ test-vault/
 
 #vsocde
 .vscode/
+
+# stryker temp files
+.stryker-tmp
+reports/
