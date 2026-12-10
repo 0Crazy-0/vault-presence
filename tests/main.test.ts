@@ -732,6 +732,7 @@ describe("ObsidianDiscordRPC", () => {
 
       await plugin.connectDiscord();
       const firstClient = createdClients[0];
+      firstClient.emit("ready");
       let resolveDestroy!: () => void;
       firstClient.destroy.mockImplementationOnce(
         () =>
@@ -743,9 +744,13 @@ describe("ObsidianDiscordRPC", () => {
       const disconnectPromise = plugin.disconnectDiscord();
       await vi.waitFor(() => expect(resolveDestroy).toBeTypeOf("function"));
       const connectPromise = plugin.connectDiscord();
+      await vi.waitFor(() =>
+        expect(plugin.getState()).toBe(PluginState.connecting),
+      );
       resolveDestroy();
 
       await Promise.all([disconnectPromise, connectPromise]);
+      expect(plugin.getState()).toBe(PluginState.connecting);
       expect(mockLoggerLog).not.toHaveBeenCalledWith(
         "Disconnected from Discord",
         expect.anything(),
