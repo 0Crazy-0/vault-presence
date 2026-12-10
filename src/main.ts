@@ -382,12 +382,14 @@ export default class ObsidianDiscordRPC extends Plugin {
 
   private async destroyClient(): Promise<void> {
     const rpc = this.rpc;
+    // Stryker disable next-line ConditionalExpression,BlockStatement: early return avoids throwing TypeError caught below
     if (!rpc) {
       return;
     }
     this.rpc = undefined;
     try {
       try {
+        // Stryker disable next-line OptionalChaining: TypeError when user is undefined is caught by outer try/catch
         await rpc.user?.clearActivity();
       } finally {
         await rpc.destroy();
