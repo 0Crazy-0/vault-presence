@@ -1,0 +1,8 @@
+{
+  "packageManager": "pnpm",
+  "testRunner": "command",
+  "commandRunner": { "command": "true" },
+  "coverageAnalysis": "off",
+  "reporters": ["json", "html"],
+  "tsconfigFile": "tsconfig.disabled.json"
+}
