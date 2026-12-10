@@ -1,7 +1,7 @@
 {
   "packageManager": "pnpm",
   "testRunner": "command",
-  "commandRunner": { "command": "true" },
+  "commandRunner": { "command": "node -e \"process.exit(0)\"" },
   "coverageAnalysis": "off",
   "reporters": ["json", "html"],
   "tsconfigFile": "tsconfig.disabled.json"
