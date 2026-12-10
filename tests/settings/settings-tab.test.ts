@@ -146,12 +146,14 @@ describe("DiscordRPCSettingsTab", () => {
     it("returns all four sections with exact headings, names, and descriptions", () => {
       const groups = tab.getSettingDefinitions();
 
-      expect(groups.map((g) => ({ type: g.type, heading: g.heading }))).toEqual([
-        { type: "group", heading: "Privacy" },
-        { type: "group", heading: "Presence" },
-        { type: "group", heading: "Status bar" },
-        { type: "group", heading: "Connection" },
-      ]);
+      expect(groups.map((g) => ({ type: g.type, heading: g.heading }))).toEqual(
+        [
+          { type: "group", heading: "Privacy" },
+          { type: "group", heading: "Presence" },
+          { type: "group", heading: "Status bar" },
+          { type: "group", heading: "Connection" },
+        ],
+      );
 
       expect(groups[0].items.map((i) => i.name)).toEqual([
         "Privacy Mode",
@@ -234,7 +236,12 @@ describe("DiscordRPCSettingsTab", () => {
       const headings = createdSettings
         .filter((s) => s.isHeading)
         .map((s) => s.name);
-      expect(headings).toEqual(["Privacy", "Presence", "Status bar", "Connection"]);
+      expect(headings).toEqual([
+        "Privacy",
+        "Presence",
+        "Status bar",
+        "Connection",
+      ]);
 
       const nonHeadings = createdSettings.filter((s) => !s.isHeading);
       expect(nonHeadings).toHaveLength(12);
@@ -250,9 +257,7 @@ describe("DiscordRPCSettingsTab", () => {
       );
       expect(customVaultSetting?.textControl).toBeDefined();
 
-      const privacySetting = nonHeadings.find(
-        (s) => s.name === "Privacy Mode",
-      );
+      const privacySetting = nonHeadings.find((s) => s.name === "Privacy Mode");
       expect(privacySetting?.desc).toBe(
         "Enable this to hide the name of the vault and hide file names.",
       );
@@ -337,18 +342,24 @@ describe("DiscordRPCSettingsTab", () => {
       { name: "Show File Extension", key: "showFileExtension" as const },
       { name: "Use Obsidian Total Time", key: "useLoadedTime" as const },
       { name: "Use Original Obsidian Icon", key: "useOriginalIcon" as const },
-      { name: "Show Read/Write Small Image", key: "showReadWriteImage" as const },
-    ])("refreshes activity without notices for $name", async ({ name, key }) => {
-      const control = getToggleControl(name);
+      {
+        name: "Show Read/Write Small Image",
+        key: "showReadWriteImage" as const,
+      },
+    ])(
+      "refreshes activity without notices for $name",
+      async ({ name, key }) => {
+        const control = getToggleControl(name);
 
-      await control.onChangeCb?.(true);
+        await control.onChangeCb?.(true);
 
-      expect(plugin.settings[key]).toBe(true);
-      expect(plugin.refreshActivity).toHaveBeenCalledTimes(1);
-      expect(mockLogIgnoreNoNotice).not.toHaveBeenCalled();
-      expect(plugin.setState).not.toHaveBeenCalled();
-      expect(plugin.saveData).toHaveBeenCalledWith(plugin.settings);
-    });
+        expect(plugin.settings[key]).toBe(true);
+        expect(plugin.refreshActivity).toHaveBeenCalledTimes(1);
+        expect(mockLogIgnoreNoNotice).not.toHaveBeenCalled();
+        expect(plugin.setState).not.toHaveBeenCalled();
+        expect(plugin.saveData).toHaveBeenCalledWith(plugin.settings);
+      },
+    );
 
     it("re-renders status bar state when toggling Automatically hide Status Bar", async () => {
       const control = getToggleControl("Automatically hide Status Bar");
