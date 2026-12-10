@@ -18,9 +18,9 @@ const READY_TIMEOUT_MS = 3000;
 
 export default class ObsidianDiscordRPC extends Plugin {
   state: PluginState = PluginState.disconnected;
-  // Incremented to invalidate in-flight connection attempts; each attempt
-  // captures its own id and aborts if it no longer matches.
-  private connectionId = 0;
+  // Replaced on every connect/disconnect to invalidate in-flight attempts;
+  // each attempt captures its own token and aborts if it no longer matches.
+  private currentAttempt?: symbol;
   private stopping = false;
   declare settings: DiscordRPCSettings;
   private statusBar?: StatusBar;
@@ -181,10 +181,9 @@ export default class ObsidianDiscordRPC extends Plugin {
   }
 
   private async shutdown(): Promise<void> {
-    // Mark as stopping and invalidate pending attempts before cleanup so a
-    // still-running connectDiscord cannot publish presence afterward.
+    // Mark as stopping before cleanup so a still-running connectDiscord
+    // cannot publish presence afterward.
     this.stopping = true;
-    this.connectionId++;
     // destroyClient never throws, so saving is always reached.
     await this.destroyClient();
     this.setState(PluginState.disconnected);
@@ -193,11 +192,12 @@ export default class ObsidianDiscordRPC extends Plugin {
 
   async connectDiscord(): Promise<void> {
     if (this.stopping) return;
-    const id = ++this.connectionId;
+    const attempt = Symbol();
+    this.currentAttempt = attempt;
 
     // Avoids leaving dangling connections when reconnecting while connected.
     await this.destroyClient();
-    if (!this.isAttemptValid(id)) return;
+    if (!this.isAttemptValid(attempt)) return;
 
     // Seeds the start timestamp reused by refreshActivity until the current
     // note changes. loadedTime is initialized at plugin load and
@@ -215,7 +215,7 @@ export default class ObsidianDiscordRPC extends Plugin {
     // so the status bar offers "Reconnect to Discord".
     const onLost = (): void => {
       // Ignore clients we already replaced or destroyed.
-      if (!this.isAttemptValid(id) || this.rpc !== rpc) return;
+      if (!this.isAttemptValid(attempt) || this.rpc !== rpc) return;
       // Only a live connection can be lost. Failed attempts are reported by
       // the catch below, and this stays idempotent if both the library event
       // and the socket event fire.
@@ -229,14 +229,14 @@ export default class ObsidianDiscordRPC extends Plugin {
     this.setState(PluginState.connecting);
 
     rpc.once("ready", () => {
-      if (!this.isAttemptValid(id)) return;
+      if (!this.isAttemptValid(attempt)) return;
       this.setState(PluginState.connected);
       this.logger.log("Connected to Discord", this.settings.showPopups);
     });
 
     try {
       await rpc.login();
-      if (!this.isAttemptValid(id)) return;
+      if (!this.isAttemptValid(attempt)) return;
 
       // @xhayper/discord-rpc 1.5.1 never emits "disconnected" when Discord
       // closes the socket: its close() returns early because the socket is
@@ -252,11 +252,11 @@ export default class ObsidianDiscordRPC extends Plugin {
       // so the first activity isn't lost.
       if (!rpc.user) {
         await this.waitForReady(rpc, READY_TIMEOUT_MS);
-        if (!this.isAttemptValid(id)) return;
+        if (!this.isAttemptValid(attempt)) return;
       }
       await this.refreshActivity();
     } catch (error) {
-      if (!this.isAttemptValid(id)) return;
+      if (!this.isAttemptValid(attempt)) return;
       console.error("discordrpc: failed to connect to Discord", error);
       this.setState(PluginState.disconnected);
       this.logger.log("Failed to connect to Discord", this.settings.showPopups);
@@ -266,17 +266,18 @@ export default class ObsidianDiscordRPC extends Plugin {
   async disconnectDiscord(): Promise<void> {
     // Invalidate pending connection attempts so a reconnect that is still
     // awaiting login/ready cannot restore presence after the disconnect.
-    const id = ++this.connectionId;
+    const attempt = Symbol();
+    this.currentAttempt = attempt;
     await this.destroyClient();
-    // A newer connectDiscord() captured a higher generation while we were
+    // A newer connectDiscord() captured a newer token while we were
     // destroying the client; leave its state and logging alone.
-    if (!this.isAttemptValid(id)) return;
+    if (!this.isAttemptValid(attempt)) return;
     this.setState(PluginState.disconnected);
     this.logger.log("Disconnected from Discord", this.settings.showPopups);
   }
 
-  private isAttemptValid(id: number): boolean {
-    return id === this.connectionId && !this.stopping;
+  private isAttemptValid(attempt: symbol): boolean {
+    return attempt === this.currentAttempt && !this.stopping;
   }
 
   /**
@@ -382,12 +383,14 @@ export default class ObsidianDiscordRPC extends Plugin {
 
   private async destroyClient(): Promise<void> {
     const rpc = this.rpc;
+    // Stryker disable next-line ConditionalExpression,BlockStatement: early return avoids throwing TypeError caught below
     if (!rpc) {
       return;
     }
     this.rpc = undefined;
     try {
       try {
+        // Stryker disable next-line OptionalChaining: TypeError when user is undefined is caught by outer try/catch
         await rpc.user?.clearActivity();
       } finally {
         await rpc.destroy();

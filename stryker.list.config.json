@@ -1,0 +1,10 @@
+{
+  "packageManager": "pnpm",
+  "testRunner": "command",
+  "commandRunner": { "command": "node -e \"process.exit(0)\"" },
+  "coverageAnalysis": "off",
+  "reporters": ["json", "html"],
+  "jsonReporter": { "fileName": "reports/mutation/mutation.list.json" },
+  "htmlReporter": { "fileName": "reports/mutation/mutation.list.html" },
+  "tsconfigFile": "tsconfig.disabled.json"
+}
