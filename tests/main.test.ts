@@ -443,6 +443,7 @@ describe("ObsidianDiscordRPC", () => {
   describe("connection lifecycle & error handling", () => {
     it("handles waitForReady timeout when ready is delayed past 3000ms", async () => {
       vi.useFakeTimers();
+      const setTimeoutSpy = vi.spyOn(window, "setTimeout");
       const { plugin } = createPlugin();
       vi.spyOn(plugin, "loadData").mockResolvedValue({
         connectOnStart: false,
@@ -458,13 +459,25 @@ describe("ObsidianDiscordRPC", () => {
       });
 
       const connectPromise = plugin.connectDiscord();
-      await vi.waitFor(() =>
-        expect(createdClients[0]?.login).toHaveBeenCalled(),
-      );
+      let settled = false;
+      const settledPromise = connectPromise.finally(() => {
+        settled = true;
+      });
 
-      // Advance 3000ms for waitForReady timeout
-      await vi.advanceTimersByTimeAsync(3000);
-      await connectPromise;
+      // Flush microtasks so destroyClient() and rpc.login() resolve and register
+      // the 3000ms waitForReady timer at t=0 without advancing fake time.
+      await vi.advanceTimersByTimeAsync(0);
+      expect(createdClients[0]?.login).toHaveBeenCalled();
+      expect(setTimeoutSpy).toHaveBeenCalledWith(expect.any(Function), 3000);
+
+      // Advance 2999ms: waitForReady timeout has not fired yet
+      await vi.advanceTimersByTimeAsync(2999);
+      expect(settled).toBe(false);
+
+      // Advance the final 1ms to hit the 3000ms deadline
+      await vi.advanceTimersByTimeAsync(1);
+      await settledPromise;
+      expect(settled).toBe(true);
 
       expect(plugin.getState()).toBe(PluginState.connecting);
     });
