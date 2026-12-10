@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App, debounce, Setting } from "obsidian";
-import { DiscordRPCSettings, PluginState } from "../src/settings/settings";
-import { DiscordRPCSettingsTab } from "../src/settings/settings-tab";
-import type ObsidianDiscordRPC from "../src/main";
+import { DiscordRPCSettings, PluginState } from "../../src/settings/settings";
+import { DiscordRPCSettingsTab } from "../../src/settings/settings-tab";
+import type ObsidianDiscordRPC from "../../src/main";
 
 const { mockLogIgnoreNoNotice, mockDebounce, createdSettings, MockSetting } =
   vi.hoisted(() => {
@@ -84,7 +84,7 @@ const { mockLogIgnoreNoNotice, mockDebounce, createdSettings, MockSetting } =
     };
   });
 
-vi.mock("../src/logger", () => ({
+vi.mock("../../src/logger", () => ({
   Logger: vi.fn(function () {
     return {
       logIgnoreNoNotice: mockLogIgnoreNoNotice,

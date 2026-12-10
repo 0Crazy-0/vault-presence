@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DiscordRPCSettings, PluginState } from "../src/settings/settings";
+import { DiscordRPCSettings, PluginState } from "../../src/settings/settings";
 
 describe("DiscordRPCSettings", () => {
   it("initializes all settings with expected default values", () => {
