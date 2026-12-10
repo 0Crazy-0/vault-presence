@@ -496,13 +496,15 @@ describe("ObsidianDiscordRPC", () => {
       client.emit("disconnected");
       expect(mockLoggerLog).not.toHaveBeenCalled();
 
-      // Become connected
-      client.emit("ready");
+      // Fresh connected client: socket close followed by "disconnected" only logs once
+      await plugin.connectDiscord();
+      const client2 = createdClients[1];
+      client2.emit("ready");
       expect(plugin.getState()).toBe(PluginState.connected);
       mockLoggerLog.mockClear();
 
       // Socket close triggers onLost
-      client.transport.socket?.emitClose();
+      client2.transport.socket?.emitClose();
       expect(plugin.getState()).toBe(PluginState.disconnected);
       expect(mockLoggerLog).toHaveBeenCalledTimes(1);
       expect(mockLoggerLog).toHaveBeenCalledWith(
@@ -511,7 +513,7 @@ describe("ObsidianDiscordRPC", () => {
       );
 
       // Subsequent disconnected event is ignored because state is no longer connected
-      client.emit("disconnected");
+      client2.emit("disconnected");
       expect(mockLoggerLog).toHaveBeenCalledTimes(1);
     });
 
